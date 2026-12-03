@@ -93,10 +93,15 @@ data class ProfileEntry(val name: String, val profile: Profile) {
  */
 object Config {
     const val GROUP = "virtualnet"
+    const val GLOBAL_KEY = "global_enable"
     const val RANDOM_INDEX = -1
     private const val M = "m."
     private const val PROF_LIST = "prof_list"
     private const val ACTIVE_PROF = "active_prof"
+
+    fun globalEnabled(p: SharedPreferences) = p.getBoolean(GLOBAL_KEY, false)
+
+    fun setGlobalEnabled(e: SharedPreferences.Editor, v: Boolean) { e.putBoolean(GLOBAL_KEY, v) }
 
     fun coverage(p: SharedPreferences) = Coverage.of(p.getString("cov", null))
 

@@ -1,41 +1,17 @@
 package com.droidrooter.virtualnet.hooks
 
-import android.content.SharedPreferences
-import android.os.Process
 import android.util.Log
 import com.droidrooter.virtualnet.config.Config
-import com.droidrooter.virtualnet.hooks.app.AppHooks
-import com.droidrooter.virtualnet.hooks.app.AppState
-import com.droidrooter.virtualnet.hooks.system.PhoneHooks
 import com.droidrooter.virtualnet.hooks.system.SysState
 import com.droidrooter.virtualnet.hooks.system.SystemHooks
 import io.github.libxposed.api.XposedModule
-import io.github.libxposed.api.XposedModuleInterface.ModuleLoadedParam
 import io.github.libxposed.api.XposedModuleInterface.PackageReadyParam
 import io.github.libxposed.api.XposedModuleInterface.SystemServerStartingParam
 
-/** Entry point named in META-INF/xposed/java_init.list. Installs the network hooks in scoped apps. */
+/** 入口点：见 META-INF/xposed/java_init.list。纯全局模式只在 system_server 内挂载。 */
 class VirtualNetModule : XposedModule() {
-    private var processName = ""
-    private var installed = false
-
-    override fun onModuleLoaded(param: ModuleLoadedParam) {
-        processName = param.processName
-    }
-
     override fun onPackageReady(param: PackageReadyParam) {
-        val pkg = param.packageName
-        if (installed || pkg == "android" || pkg == "com.droidrooter.virtualnet" || processName == "system") return
-        if (pkg == "com.android.phone") {
-            installed = true
-            val prefs = runCatching { getRemotePreferences(Config.GROUP) }.getOrNull() ?: return
-            PhoneHooks(this, SysState(prefs) { what, t -> log(Log.WARN, TAG, what, t) }).install(param.classLoader)
-            return
-        }
-        installed = true
-        val state = AppState(pkg, getRemotePreferences(Config.GROUP))
-        log(Log.INFO, TAG, "install package=$pkg process=$processName pid=${Process.myPid()} mode=${state.mode()} framework=$frameworkName/$frameworkVersion api=$apiVersion")
-        AppHooks(this, state).install()
+        // 纯全局模式：应用层与电话进程挂钩已停用，全部由 system_server 处理。
     }
 
     override fun onSystemServerStarting(param: SystemServerStartingParam) {

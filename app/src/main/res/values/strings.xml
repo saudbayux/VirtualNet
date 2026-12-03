@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">VirtualNet</string>
-    <string name="app_desc">Choose, per app, whether it sees Wi-Fi, mobile data, or both.</string>
+    <string name="app_name">网络伪装</string>
+    <string name="app_desc">让所有应用以为当前连接的是 Wi-Fi。</string>
 </resources>

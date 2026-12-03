@@ -1,6 +1,5 @@
 package com.droidrooter.virtualnet.hooks.system
 
-import android.net.LinkProperties
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkInfo
@@ -109,17 +108,6 @@ internal class SystemHooks(private val m: XposedModule, private val st: SysState
                 (o as? NetworkCapabilities)?.let { copyNc(it) }?.also { Shape.caps(it, kindFor(mode), st.profile()) } ?: o
             }
         }
-        after(cs, "linkPropertiesRestrictedForCallerPermissions", argUid) { _, o, mode, _ ->
-            (o as? LinkProperties)?.also { Shape.link(it, kindFor(mode), st.profile()) } ?: o
-        }
-        // Without a chokepoint the binder entry points are the fallback.
-        if (capsMethod == null) {
-            after(cs, "getNetworkCapabilities") { c, o, mode, _ -> capsFallback(c, o, mode) }
-            after(cs, "getLinkProperties") { c, o, mode, _ ->
-                (o as? LinkProperties)?.also { Shape.link(it, kindFor(mode), st.profile()) } ?: o
-            }
-        }
-
         after(cs, "getActiveNetworkInfo") { _, o, mode, _ -> shapeInfo(o as? NetworkInfo, kindFor(mode), true) }
         after(cs, "getActiveNetworkInfoForUid", { c -> c.args[0] as Int }) { _, o, mode, _ -> shapeInfo(o as? NetworkInfo, kindFor(mode), true) }
         after(cs, "getNetworkInfo") { c, o, mode, _ ->
@@ -143,27 +131,9 @@ internal class SystemHooks(private val m: XposedModule, private val st: SysState
         }
         after(cs, "isActiveNetworkMetered") { _, _, mode, _ -> mode == Mode.DATA }
         after(cs, "getAllNetworks") { _, o, mode, _ -> allNetworks(o, mode) }
-        // Only reached for the stand-in cellular network, which the real service does not know.
-        after(cs, "getNetworkCapabilities") { c, o, _, _ ->
-            if (o == null && isFake(c.args[0] as? Network)) {
-                (Refl.new(NetworkCapabilities::class.java) as? NetworkCapabilities)?.also { Shape.caps(it, Shape.CELL, st.profile()) }
-            } else o
-        }
-        after(cs, "getLinkProperties") { c, o, _, _ ->
-            if (o == null && isFake(c.args[0] as? Network)) {
-                (Refl.new(LinkProperties::class.java) as? LinkProperties)?.also { Shape.link(it, Shape.CELL, st.profile()) }
-            } else o
-        }
     }
 
     private fun kindFor(mode: Mode) = if (mode == Mode.DATA) Shape.CELL else Shape.WIFI
-
-    private fun capsFallback(c: Chain, o: Any?, mode: Mode): Any? {
-        if (o == null && isFake(c.args[0] as? Network)) {
-            return (Refl.new(NetworkCapabilities::class.java) as? NetworkCapabilities)?.also { Shape.caps(it, Shape.CELL, st.profile()) }
-        }
-        return (o as? NetworkCapabilities)?.let { copyNc(it) }?.also { Shape.caps(it, kindFor(mode), st.profile()) } ?: o
-    }
 
     /** Never edit the service's own object: it may be the live capabilities of a network. */
     private fun copyNc(nc: NetworkCapabilities): NetworkCapabilities =
@@ -196,7 +166,6 @@ internal class SystemHooks(private val m: XposedModule, private val st: SysState
         after(wifi, "getConnectionInfo") { _, o, mode, _ ->
             if (mode.wifi) Shape.wifiInfo(st.profile()) ?: o else Shape.blankWifiInfo() ?: o
         }
-        after(wifi, "getDhcpInfo") { _, _, mode, _ -> Shape.dhcp(mode.wifi, st.profile()) }
         after(wifi, "getWifiEnabledState") { _, _, mode, _ -> if (mode.wifi) 3 else 1 }
         after(wifi, "isWifiEnabled") { _, _, mode, _ -> mode.wifi }
     }
