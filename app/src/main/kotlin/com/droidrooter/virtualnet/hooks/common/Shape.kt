@@ -14,6 +14,7 @@ import java.net.InetAddress
 internal object Shape {
     const val CELL = 0
     const val WIFI = 1
+    const val VPN = 17
 
     fun v4(text: String): Inet4Address? = runCatching { InetAddress.getByName(text) as? Inet4Address }.getOrNull()
 
@@ -55,10 +56,11 @@ internal object Shape {
 
     fun caps(nc: NetworkCapabilities, kind: Int, p: Profile) {
         val n = NetworkCapabilities::class.java
-        // Keep VPN (4) untouched; every other transport is replaced by the one we present.
-        for (t in 0..10) if (t != 4) Refl.tryCall(nc, n, "removeTransportType", t)
+        // Drop every transport, VPN included, then present only the spoofed one: apps see plain Wi-Fi.
+        for (t in 0..10) Refl.tryCall(nc, n, "removeTransportType", t)
         Refl.call(nc, n, "addTransportType", kind)
-        for (c in intArrayOf(12, 13, 14, 16, 18, 19, 20, 21)) Refl.call(nc, n, "addCapability", c)
+        // 15 = NET_CAPABILITY_NOT_VPN, so an underlying VPN network also reads as ordinary Wi-Fi.
+        for (c in intArrayOf(12, 13, 14, 15, 16, 18, 19, 20, 21)) Refl.call(nc, n, "addCapability", c)
         Refl.call(nc, n, "removeCapability", 17) // captive portal
         if (kind == WIFI) {
             Refl.call(nc, n, "addCapability", 11) // NOT_METERED, the usual "is this Wi-Fi" test

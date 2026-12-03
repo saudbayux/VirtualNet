@@ -112,6 +112,7 @@ internal class SystemHooks(private val m: XposedModule, private val st: SysState
         after(cs, "getActiveNetworkInfoForUid", { c -> c.args[0] as Int }) { _, o, mode, _ -> shapeInfo(o as? NetworkInfo, kindFor(mode), true) }
         after(cs, "getNetworkInfo") { c, o, mode, _ ->
             val t = c.args[0] as? Int ?: return@after o
+            if (t == Shape.VPN) return@after null
             if (t != Shape.WIFI && t != Shape.CELL) return@after o
             shapeInfo(o as? NetworkInfo, t, if (t == Shape.WIFI) mode.wifi else mode.cell, t)
         }
