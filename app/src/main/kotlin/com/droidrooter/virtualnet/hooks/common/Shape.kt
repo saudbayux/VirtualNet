@@ -96,6 +96,8 @@ internal object Shape {
         if (Refl.tryCall(wi, w, "setFrequency", p.frequency).isFailure) Refl.set(wi, "mFrequency", p.frequency)
         if (Refl.tryCall(wi, w, "setNetworkId", 0).isFailure) Refl.set(wi, "mNetworkId", 0)
         if (Refl.tryCall(wi, w, "setMacAddress", "02:00:00:00:00:00").isFailure) Refl.set(wi, "mMacAddress", "02:00:00:00:00:00")
+        val ip = v4(p.ip)
+        if (ip != null && Refl.tryCall(wi, w, "setInetAddress", ip).isFailure) Refl.set(wi, "mIpAddress", ip)
         if (Refl.tryCall(wi, w, "setSupplicantState", SupplicantState.COMPLETED).isFailure) {
             Refl.set(wi, "mSupplicantState", SupplicantState.COMPLETED)
         }
