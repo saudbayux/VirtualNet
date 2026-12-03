@@ -168,6 +168,8 @@ internal class SystemHooks(private val m: XposedModule, private val st: SysState
         }
         after(wifi, "getWifiEnabledState") { _, _, mode, _ -> if (mode.wifi) 3 else 1 }
         after(wifi, "isWifiEnabled") { _, _, mode, _ -> mode.wifi }
+        // DhcpInfo is display-only (browsers never read it); keep it non-zero so apps don't see an empty DHCP lease.
+        after(wifi, "getDhcpInfo") { _, _, mode, _ -> Shape.dhcp(mode.wifi, st.profile()) }
     }
 
     companion object {
